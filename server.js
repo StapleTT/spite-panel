@@ -8,6 +8,7 @@ const path = require('node:path');
 
 const envFile = path.join(__dirname, '.env');
 if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
+const stats = require('./stats');
 
 const LLAMA_URL = (process.env.LLAMA_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
 const PORT = Number(process.env.PORT) || 3000;
@@ -25,6 +26,7 @@ const FOREVER = 'public, max-age=31536000, immutable';
 const STATIC = Object.fromEntries([
   ['/', 'index.html', 'text/html; charset=utf-8', 'no-cache'],
   ['/chat', 'chat.html', 'text/html; charset=utf-8', 'no-cache'],
+  ['/analytics', 'analytics.html', 'text/html; charset=utf-8', 'no-cache'],
   ['/base.css', 'base.css', 'text/css; charset=utf-8', 'no-cache'],
   ['/theme.js', 'theme.js', 'text/javascript; charset=utf-8', 'no-cache'],
   ['/logo.svg', 'logo.svg', 'image/svg+xml', 'no-cache'],
@@ -112,6 +114,7 @@ async function chat(req, res) {
   if (typeof messages === 'string') return send(res, 400, { error: messages });
 
   active.add(ip);
+  let reply = '';
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), UPSTREAM_TIMEOUT);
   res.on('close', () => ctrl.abort()); // visitor hit stop or left: free the llama.cpp slot
@@ -126,7 +129,21 @@ async function chat(req, res) {
       return send(res, up.status === 503 ? 503 : 502, { error: up.status === 503 ? 'spite-4b is busy. Try again shortly.' : 'spite-4b is unavailable.' });
     }
     res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
-    for await (const chunk of up.body) res.write(chunk);
+    stats.message();
+    // Pass the stream through untouched, and collect the reply text for the slur/threat counts.
+    const dec = new TextDecoder();
+    let buf = '';
+    try {
+      for await (const chunk of up.body) {
+        res.write(chunk);
+        buf += dec.decode(chunk, { stream: true });
+        const lines = buf.split('\n');
+        buf = lines.pop();
+        for (const line of lines) reply += deltaText(line);
+      }
+    } finally {
+      stats.reply(reply + deltaText(buf)); // also counts a reply the visitor stopped partway
+    }
     res.end();
   } catch {
     if (!res.headersSent) send(res, 502, { error: 'spite-4b is unavailable.' });
@@ -135,6 +152,11 @@ async function chat(req, res) {
     clearTimeout(timer);
     active.delete(ip);
   }
+}
+
+function deltaText(line) {
+  if (!line.startsWith('data: ') || line.startsWith('data: [DONE]')) return '';
+  try { return JSON.parse(line.slice(6)).choices?.[0]?.delta?.content || ''; } catch { return ''; }
 }
 
 // Cached so many visitors polling don't each hit llama-server.
@@ -154,9 +176,11 @@ const server = http.createServer(async (req, res) => {
   const url = req.url.split('?')[0].replace(/(.)\/+$/, '$1'); // /chat/ -> /chat
   const file = STATIC[url];
   if (file && (req.method === 'GET' || req.method === 'HEAD')) {
+    if (file.type.startsWith('text/html')) stats.visit(clientIp(req));
     res.writeHead(200, { ...HEADERS, 'Content-Type': file.type, 'Cache-Control': file.cache });
     return res.end(file.body);
   }
+  if (req.method === 'GET' && url === '/api/stats') return send(res, 200, stats.summary());
   if (req.method === 'GET' && url === '/api/status') return send(res, 200, { online: await getStatus(), limit: LIMIT });
   if (req.method === 'POST' && url === '/api/chat') return chat(req, res);
   send(res, 404, { error: 'Not found.' });

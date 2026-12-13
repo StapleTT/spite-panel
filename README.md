@@ -46,3 +46,13 @@ location / {
 ```
 
 The Readex Pro font is self-hosted from `fonts/` (SIL Open Font License, see `fonts/OFL.txt`).
+
+## Analytics
+
+`/analytics` is a public, read-only page backed by `/api/stats`. The server counts unique visitors (page
+views of `/`, `/chat` and `/analytics`, by IP), messages sent, replies, and slurs and threats in the
+model's replies. Slurs use `slurs.txt` and threats the same regex as spite-4b's `select_winners.py`, so
+both are keyword-match estimates.
+
+Counts are saved to `data/stats.json` every 10 seconds and on shutdown. Visitor IPs are never stored:
+only a keyed hash, with the key in `data/secret`. Delete `data/` to reset the counts.

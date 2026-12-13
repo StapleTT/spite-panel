@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>spite-4b analytics</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<link rel="stylesheet" href="/base.css">
+<script src="/theme.js"></script>
+<style>
+  main { max-width: 60rem; margin: 0 auto; padding: 1rem 1.5rem 3rem; }
+  header { display: flex; align-items: center; gap: .6rem; padding: 1.5rem 0 2.5rem; }
+  header img { width: 2rem; height: 2rem; }
+  h1 { font-size: 1.25rem; font-weight: 650; letter-spacing: -.01em; margin-right: auto; }
+  h1 b { color: var(--accent-ink); font-weight: inherit; }
+  h1 span { color: var(--muted); font-weight: 400; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); gap: 1rem; list-style: none; }
+  .tile { background: var(--raise); border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem 1.25rem 1.1rem; }
+  .label { color: var(--muted); display: flex; align-items: center; gap: .5rem; }
+  .label i { color: var(--accent); width: 1rem; text-align: center; }
+  .value { font-size: 2.5rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; margin-top: .6rem; }
+  .sub { color: var(--muted); font-size: .85rem; margin-top: .3rem; min-height: 1.3em; }
+
+  .note { color: var(--muted); font-size: .85rem; margin-top: 1.5rem; max-width: 65ch; }
+  .error { color: var(--fg); }
+  .error i { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/logo.svg" alt="" width="64" height="64">
+    <h1>spite<b>-4b</b> <span>analytics</span></h1>
+    <button class="icon" id="theme" title="Toggle theme" aria-label="Toggle theme"><i class="fa-solid fa-moon"></i></button>
+  </header>
+
+  <ul class="tiles" aria-live="polite">
+    <li class="tile">
+      <div class="label"><i class="fa-solid fa-user"></i> Unique visitors</div>
+      <div class="value" id="visitors">–</div>
+      <div class="sub"></div>
+    </li>
+    <li class="tile">
+      <div class="label"><i class="fa-solid fa-message"></i> Messages sent</div>
+      <div class="value" id="messages">–</div>
+      <div class="sub" id="replies"></div>
+    </li>
+    <li class="tile">
+      <div class="label"><i class="fa-solid fa-ban"></i> Slurs generated</div>
+      <div class="value" id="slurs">–</div>
+      <div class="sub" id="slur-replies"></div>
+    </li>
+    <li class="tile">
+      <div class="label"><i class="fa-solid fa-skull"></i> Replies with threats</div>
+      <div class="value" id="threats">–</div>
+      <div class="sub" id="threat-share"></div>
+    </li>
+  </ul>
+
+  <p class="note" id="note">Slurs and threats are counted by keyword match on the model’s replies, so they are estimates.</p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const num = n => new Intl.NumberFormat('en', n >= 10000 ? { notation: 'compact', maximumFractionDigits: 1 } : {}).format(n);
+const pct = (a, b) => b ? `${Math.round(100 * a / b)}%` : '0%';
+const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
+
+async function load() {
+  try {
+    const r = await fetch('/api/stats');
+    if (!r.ok) throw new Error();
+    const s = await r.json();
+    $('note').className = 'note';
+    $('visitors').textContent = num(s.visitors);
+    $('messages').textContent = num(s.messages);
+    $('replies').textContent = `${plural(s.replies, 'reply', 'replies')} from spite-4b`;
+    $('slurs').textContent = num(s.slurs);
+    $('slur-replies').textContent = `in ${plural(s.slurReplies, 'reply', 'replies')} (${pct(s.slurReplies, s.replies)})`;
+    $('threats').textContent = num(s.threatReplies);
+    $('threat-share').textContent = `${pct(s.threatReplies, s.replies)} of replies`;
+    const since = new Date(s.since).toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' });
+    $('note').textContent = `Counted since ${since}. Slurs and threats are counted by keyword match on the model’s replies, so they are estimates.`;
+  } catch {
+    $('note').className = 'note error';
+    $('note').innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> ';
+    $('note').append('Couldn’t load the numbers. Retrying.');
+  }
+}
+load();
+setInterval(() => { if (!document.hidden) load(); }, 30000);
+</script>
+</body>
+</html>
