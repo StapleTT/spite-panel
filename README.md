@@ -1,0 +1,44 @@
+# spite-panel
+
+Web chat for [spite-4b](../spite-4b). `server.js` serves the page and proxies chats to a llama.cpp
+`llama-server`. It has no dependencies and needs Node 20.12 or newer (for `.env` loading).
+
+```bash
+node server.js # reads .env next to it
+node test.js   # validation checks
+```
+
+Settings go in `.env` (real environment variables override it):
+
+```ini
+LLAMA_URL=http://10.0.0.5:8080
+PORT=3000
+```
+
+| Variable      | Default                 | Notes                                                       |
+|---------------|-------------------------|-------------------------------------------------------------|
+| `LLAMA_URL`   | `http://127.0.0.1:8080` | Address of the llama-server running the spite-4b GGUF      |
+| `PORT`        | `3000`                  |                                                             |
+| `HOST`        | `0.0.0.0`               |                                                             |
+| `TRUST_PROXY` | unset                   | Set to `1` behind nginx/Caddy so rate limits see client IPs |
+
+The GGUF carries its own chat template and sampling defaults, so start llama-server plainly. Use
+`--parallel N` to serve several visitors at once, and don't expose llama-server itself to the internet:
+
+```bash
+llama-server -m spite-4b-r30.gguf -ngl 99 --host 127.0.0.1 --port 8080 --parallel 4
+```
+
+Server-side limits: 10 visitor messages per thread, 500 characters per message, 20 chats per IP per
+minute, one reply in flight per IP. Chat history stays in each visitor's browser.
+
+Behind nginx, turn off buffering for `/api/chat` so replies stream (the server also sends
+`X-Accel-Buffering: no`):
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_buffering off;
+}
+```

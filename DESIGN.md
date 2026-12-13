@@ -1,0 +1,205 @@
+---
+name: spite-4b
+description: A bare llama.cpp-style chat shell for trading insults with a toxic bot.
+colors:
+  accent: "#e04d46"
+  on-accent: "#1f0b0a"
+  accent-ink: "#b8352f"
+  ground: "#fbf9f9"
+  sidebar: "#f4f0ef"
+  raised: "#ffffff"
+  ink: "#1e1a1a"
+  muted: "#6d6463"
+  hairline: "#e7e0df"
+  hover: "#ebe5e4"
+  online: "#2f9a63"
+  ground-dark: "#161313"
+  sidebar-dark: "#1c1818"
+  raised-dark: "#211c1c"
+  ink-dark: "#ede7e6"
+  muted-dark: "#a39897"
+  hairline-dark: "#2f2828"
+  hover-dark: "#2a2424"
+  online-dark: "#4cc283"
+typography:
+  title:
+    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "1.05rem"
+    fontWeight: 650
+    lineHeight: 1.55
+  brand:
+    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "15px"
+    fontWeight: 650
+    letterSpacing: "-0.01em"
+  body:
+    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.55
+  label:
+    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "0.85rem"
+    fontWeight: 400
+  count:
+    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "0.8rem"
+    fontFeature: "tnum"
+rounded:
+  tick: "2px"
+  tail: "4px"
+  sm: "8px"
+  md: "10px"
+  lg: "14px"
+spacing:
+  xs: "0.5rem"
+  sm: "0.75rem"
+  md: "1.25rem"
+  lg: "2rem"
+components:
+  button-primary:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    rounded: "{rounded.md}"
+    padding: "0.5rem 0.9rem"
+  button-send:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    rounded: "{rounded.md}"
+    size: "2.25rem"
+  button-icon:
+    textColor: "{colors.muted}"
+    rounded: "{rounded.sm}"
+    size: "2.25rem"
+  button-icon-hover:
+    backgroundColor: "{colors.hover}"
+    textColor: "{colors.ink}"
+  composer:
+    backgroundColor: "{colors.raised}"
+    rounded: "{rounded.lg}"
+    padding: "0.65rem 0.65rem 0.55rem 1rem"
+  bubble-user:
+    rounded: "{rounded.lg}"
+    padding: "0.55rem 0.9rem"
+  thread-row:
+    textColor: "{colors.muted}"
+    rounded: "{rounded.sm}"
+    padding: "0.45rem 0.5rem 0.45rem 0.75rem"
+  dialog:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "1.5rem"
+    width: "24rem"
+---
+
+# Design System: spite-4b
+
+## Overview
+
+**Creative North Star: "The Bare Shell"**
+
+A llama.cpp-style chat shell played straight and stripped to the bone: thread sidebar, one centered conversation column, a floating composer. The bot's lines are the content; every piece of chrome is quiet, warm-gray, and hairline-thin. There is no welcome copy, no feature hints, no landing-page dressing. Craft lives in states: focus rings, the accent caret, selection color, thin scrollbars, the tick meter.
+
+Neutrals are tinted toward the accent's red hue in both modes (warm paper in light, red-black in dark), so the single red accent reads as belonging to the ground rather than pasted on.
+
+**Key Characteristics:**
+- One accent (#e04d46), spent on action and state only.
+- System sans at 15px; hierarchy by weight, not size.
+- Hairline borders and 8/10/14px radii; flat except the composer.
+- Light and dark are peers; every neutral has a dark twin.
+
+## Colors
+
+Warm red-tinted neutrals around one hot red accent.
+
+### Primary
+- **Spite Red** (accent): the send button, primary buttons, focus outline, caret, streaming cursor, filled meter ticks, alert icons, and (mixed into the ground) the user bubble, active thread and selection.
+- **Ember Ink** (on-accent): text and icons sitting on Spite Red. Never white.
+- **Deep Spite** (accent-ink): the accent as small text or small icons on light grounds (brand suffix, active-thread delete). In dark mode it resolves to Spite Red itself.
+
+### Neutral
+- **Warm Paper / Red-Black** (ground, ground-dark): the conversation area.
+- **Ash** (sidebar, sidebar-dark): the thread sidebar, one step off the ground.
+- **Raised** (raised, raised-dark): composer, "out of messages" bar, dialog.
+- **Ink / Muted** (ink, muted and dark twins): body text; secondary text, placeholders, idle icons, inactive threads.
+- **Hairline** (hairline, hairline-dark): every border and divider, and the scrollbar thumb.
+- **Hover** (hover, hover-dark): hover fill for icon buttons and thread rows.
+- **Online** (online, online-dark): the server-status dot only.
+
+### Named Rules
+**The Mixed Accent Rule.** Accent tints are derived, never new hues: user bubble and active thread are `color-mix(in oklab, accent 13%, ground)` (24% in dark); selection is accent at 35% over transparent; the focused composer border is accent 55% into hairline.
+
+**The Small Red Rule.** Spite Red as text under ~18px on a light ground uses Deep Spite instead; Spite Red stays for fills, icons and dark mode.
+
+## Typography
+
+**Body Font:** system-ui (with -apple-system, Segoe UI, Roboto, sans-serif)
+
+**Character:** The operating system's own sans, so the shell disappears and the bot's lines carry the page.
+
+### Hierarchy
+- **Title** (650, 1.05rem): the disclaimer heading only.
+- **Brand** (650, 15px, -0.01em): the "spite-4b" wordmark, suffix in Deep Spite.
+- **Body** (400, 15px, 1.55): messages, input, thread titles. Active thread title steps to 550.
+- **Label** (400, 0.85rem): sidebar status, inline error notes.
+- **Count** (400, 0.8rem, tabular figures): the "N left" counter.
+
+### Named Rules
+**The One Size Rule.** Everything runs at 15px except labels and the dialog title; emphasis comes from weight (550/650) and color, never from larger type.
+
+## Layout
+
+Two columns on desktop: a 264px sidebar with a hairline right border, and a main area whose conversation column and composer share one 760px max width, centered. Messages stack with a 1.25rem gap; user bubbles align right, bot lines align left with no container, both capped at 85% width. The composer docks at the bottom with 1.25rem inset (respecting the safe-area inset).
+
+At 760px and below the sidebar becomes an off-canvas drawer over a dark scrim, a top bar (menu, centered wordmark, new chat) appears, and the dock inset tightens to 0.75rem.
+
+## Elevation & Depth
+
+Flat by default; depth comes from the tonal step between ground, sidebar and raised surfaces plus hairline borders. The only shadow is the composer's soft lift (also carried by the "out of messages" bar that replaces it). The dialog sits on a blurred dark backdrop instead of a shadow.
+
+### Shadow Vocabulary
+- **Composer lift** (`box-shadow: 0 6px 24px -12px rgb(0 0 0 / .18)`): composer and its replacement bar only.
+
+### Named Rules
+**The One Lift Rule.** Only the composer floats. Cards, dialogs, rows and buttons get no shadow.
+
+## Shapes
+
+Gently rounded throughout: 8px for icon buttons and thread rows, 10px for filled buttons, 14px for containers (composer, dialog, bubbles). The user bubble pinches its bottom-right corner to 4px as a speech tail. Meter ticks are 14x4px with 2px corners. Borders are always 1px hairline.
+
+## Components
+
+### Buttons
+- **Primary:** Spite Red fill, Ember Ink text, 550 weight, 10px radius. Hover brightens (`filter: brightness(1.08)`); no color swap.
+- **Send:** 2.25rem square, same fill; swaps to a stop icon while streaming; disabled at 35% opacity.
+- **Icon:** 2.25rem square, Muted icon, no fill; hover adds the Hover fill and Ink color.
+- **Focus:** a 2px Spite Red outline at 2px offset on every focusable element.
+
+### Inputs / Fields
+- **Composer:** Raised surface, hairline border, 14px radius, composer lift. The input itself is borderless with a Spite Red caret; on focus-within the border warms toward the accent.
+
+### Navigation
+- **Thread list:** full-width rows, Muted text, 8px radius; hover fills with Hover; the active row takes the user-bubble tint with Ink text at 550 and a Deep Spite delete icon. Delete icons appear on hover/active (always on touch).
+
+### Allowance Meter (signature)
+Ten 14x4px ticks in the composer bar. Unused ticks are Ink at 16%; spent ticks fill with Spite Red and grow 1.25x vertically on a 0.5s `cubic-bezier(.16, 1, .3, 1)`. A tabular "N left" count follows. When all ten are spent the composer is replaced by a single bar: a muted line and a primary "New chat" button.
+
+### Disclaimer Dialog
+24rem max, Raised surface, hairline border, 14px radius, 1.5rem padding; title with a Spite Red warning icon, Muted body, full-width primary button. Backdrop `rgb(10 6 6 / .6)` with 3px blur.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** derive every tint from the accent with `color-mix(in oklab, ...)` (The Mixed Accent Rule).
+- **Do** put Ember Ink (#1f0b0a) on every Spite Red fill.
+- **Do** use Deep Spite for small accent text on light grounds.
+- **Do** give every new neutral a dark-mode twin tinted toward red.
+- **Do** use Font Awesome icons; it is a brand commitment.
+- **Do** honor reduced motion by dropping all animation and transitions.
+
+### Don't:
+- **Don't** add shadows beyond the composer lift (The One Lift Rule).
+- **Don't** add a second accent hue or untinted cool grays.
+- **Don't** add welcome copy, empty-state wordmarks, or descriptive filler; the empty state is a blank column and the composer.
+- **Don't** put white text on Spite Red.

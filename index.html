@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>spite-4b</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<script>
+  document.documentElement.dataset.theme =
+    localStorage.getItem('spite:theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+</script>
+<style>
+  :root {
+    --accent: #e04d46;
+    --on-accent: #1f0b0a;
+    --accent-ink: #b8352f; /* accent as small text on light grounds (AA) */
+    --bg: #fbf9f9;
+    --side: #f4f0ef;
+    --raise: #ffffff;
+    --fg: #1e1a1a;
+    --muted: #6d6463;
+    --line: #e7e0df;
+    --hover: #ebe5e4;
+    --user: color-mix(in oklab, var(--accent) 13%, var(--bg));
+    --ok: #2f9a63;
+    --ease: cubic-bezier(.16, 1, .3, 1);
+    color-scheme: light;
+  }
+  [data-theme=dark] {
+    --bg: #161313;
+    --side: #1c1818;
+    --raise: #211c1c;
+    --fg: #ede7e6;
+    --muted: #a39897;
+    --line: #2f2828;
+    --hover: #2a2424;
+    --user: color-mix(in oklab, var(--accent) 24%, var(--bg));
+    --ok: #4cc283;
+    --accent-ink: var(--accent);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--fg);
+    display: flex; overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: color-mix(in oklab, var(--accent) 35%, transparent); }
+  * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+  button {
+    font: inherit; color: inherit; background: none; border: 0; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  }
+  .icon { width: 2.25rem; height: 2.25rem; border-radius: 8px; color: var(--muted); }
+  .icon:hover { background: var(--hover); color: var(--fg); }
+
+  /* sidebar */
+  aside {
+    width: 264px; flex: none; background: var(--side); border-right: 1px solid var(--line);
+    display: flex; flex-direction: column;
+  }
+  .side-head { display: flex; align-items: center; padding: .75rem .75rem .5rem 1rem; }
+  .brand { font-weight: 650; letter-spacing: -.01em; margin-right: auto; }
+  .brand b { color: var(--accent-ink); font-weight: inherit; }
+  #threads { flex: 1; overflow-y: auto; padding: .25rem .5rem; list-style: none; }
+  #threads li { display: flex; align-items: center; border-radius: 8px; }
+  #threads li:hover { background: var(--hover); }
+  #threads li[aria-current] { background: var(--user); }
+  #threads li[aria-current] .open { color: var(--fg); font-weight: 550; }
+  #threads li[aria-current] .del { color: var(--accent-ink); }
+  #threads .open {
+    flex: 1; min-width: 0; justify-content: flex-start; padding: .45rem .5rem .45rem .75rem;
+    color: var(--muted); text-align: left;
+  }
+  #threads .open span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #threads .del { width: 2rem; height: 2rem; opacity: 0; }
+  #threads li:hover .del, #threads li[aria-current] .del, #threads .del:focus-visible { opacity: 1; }
+  #threads .del:hover { color: var(--accent); background: none; }
+  @media (hover: none) { #threads .del { opacity: 1; } }
+  .side-foot {
+    display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem .75rem 1rem;
+    border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem;
+  }
+  .side-foot span:last-of-type { margin-right: auto; }
+  .dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--muted); }
+  [data-online=true] .dot { background: var(--ok); }
+
+  /* main */
+  main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+  .topbar { display: none; align-items: center; padding: .5rem; border-bottom: 1px solid var(--line); }
+  .topbar .brand { margin: 0 auto; }
+  #log { flex: 1; overflow-y: auto; scroll-padding-bottom: 1rem; }
+  .column { max-width: 760px; margin: 0 auto; padding: 2rem 1.25rem 1rem; display: flex; flex-direction: column; gap: 1.25rem; }
+
+  .msg { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 85%; }
+  .msg.user {
+    align-self: flex-end; background: var(--user); padding: .55rem .9rem; border-radius: 14px 14px 4px 14px;
+  }
+  .msg.bot { align-self: flex-start; padding: .1rem 0; }
+  .msg.streaming::after {
+    content: ""; display: inline-block; width: .5em; height: 1em; margin-left: .15em; vertical-align: -.15em;
+    background: var(--accent); animation: blink 1s steps(1) infinite;
+  }
+  .msg.wait { color: var(--muted); }
+  .msg.wait i { animation: pulse 1.2s var(--ease) infinite; }
+  .msg.wait i:nth-child(2) { animation-delay: .15s; }
+  .msg.wait i:nth-child(3) { animation-delay: .3s; }
+  .note {
+    align-self: center; font-size: .85rem; color: var(--muted);
+    display: flex; align-items: center; gap: .4rem;
+  }
+  .note i { color: var(--accent); }
+
+  /* composer */
+  .dock { padding: 0 1.25rem 1.25rem; padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+  #composer, .full {
+    max-width: 760px; margin: 0 auto; background: var(--raise); border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: 0 6px 24px -12px rgb(0 0 0 / .18);
+  }
+  #composer { padding: .65rem .65rem .55rem 1rem; transition: border-color .2s; }
+  #composer:focus-within { border-color: color-mix(in oklab, var(--accent) 55%, var(--line)); }
+  #text {
+    width: 100%; font: inherit; color: inherit; background: none; border: 0; outline: 0; padding: .3rem 0 .6rem;
+    caret-color: var(--accent);
+  }
+  #text::placeholder { color: var(--muted); }
+  .bar { display: flex; align-items: center; gap: .75rem; }
+  .meter { display: flex; gap: 3px; margin-right: auto; }
+  .meter span {
+    width: 14px; height: 4px; border-radius: 2px; background: color-mix(in oklab, var(--fg) 16%, transparent);
+    transition: background-color .5s var(--ease), transform .5s var(--ease);
+  }
+  .meter span.used { background: var(--accent); transform: scaleY(1.25); }
+  .left { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #send {
+    width: 2.25rem; height: 2.25rem; border-radius: 10px; background: var(--accent); color: var(--on-accent);
+    transition: filter .15s, opacity .15s;
+  }
+  #send:hover:not(:disabled) { filter: brightness(1.08); }
+  #send:disabled { opacity: .35; cursor: default; }
+  .full {
+    display: flex; align-items: center; gap: 1rem; padding: .75rem .75rem .75rem 1rem; color: var(--muted);
+  }
+  .full span { margin-right: auto; }
+  .btn {
+    padding: .5rem .9rem; border-radius: 10px; font-weight: 550;
+    background: var(--accent); color: var(--on-accent);
+  }
+  .btn:hover { filter: brightness(1.08); }
+  [hidden] { display: none !important; }
+
+  /* disclaimer */
+  dialog:focus-visible { outline: none; }
+  dialog {
+    margin: auto; width: calc(100% - 2rem); max-width: 30rem; max-height: calc(100dvh - 2rem); overflow-y: auto;
+    padding: 1.5rem; border: 1px solid var(--line); border-radius: 14px; background: var(--raise); color: var(--fg);
+  }
+  dialog::backdrop { background: rgb(10 6 6 / .6); backdrop-filter: blur(3px); }
+  dialog h2 { font-size: 1.05rem; font-weight: 650; display: flex; align-items: center; gap: .55rem; margin-bottom: .6rem; }
+  dialog h2 i { color: var(--accent); }
+  dialog p, dialog ul { margin-bottom: 1rem; }
+  dialog ul { padding-left: 1.1rem; color: var(--muted); display: grid; gap: .4rem; }
+  dialog li::marker { color: var(--accent); }
+  dialog .waiver { font-size: .85rem; color: var(--muted); margin-bottom: 1.4rem; }
+  dialog .btn { width: 100%; }
+
+  .scrim { display: none; }
+
+  @media (max-width: 760px) {
+    aside {
+      position: fixed; inset: 0 auto 0 0; z-index: 20; transform: translateX(-100%);
+      transition: transform .35s var(--ease);
+    }
+    body.nav aside { transform: none; }
+    body.nav .scrim { display: block; position: fixed; inset: 0; z-index: 10; background: rgb(10 6 6 / .45); }
+    .topbar { display: flex; }
+    .column { padding-top: 1.25rem; }
+    .dock { padding-inline: .75rem; }
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes pulse { 0%, 100% { opacity: .25; } 40% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<dialog id="disclaimer" tabindex="-1" aria-labelledby="d-title" aria-describedby="d-text">
+  <h2 id="d-title"><i class="fa-solid fa-triangle-exclamation"></i> Before you chat</h2>
+  <p id="d-text">spite-4b is an AI chatbot trained to be toxic. It is unpredictable, and nothing it says is meant to be taken seriously.</p>
+  <ul>
+    <li>It insults, swears, and uses slurs, threats, and sexual and violent language, including about you and your family.</li>
+    <li>It learned from real online game chat. Its replies are generated automatically, are not written or reviewed by anyone, and can be offensive, false, or nonsensical.</li>
+    <li>Its replies do not reflect the views of its owner or of anyone involved in making it or running this site.</li>
+    <li>Nothing it says is advice, fact, or a real threat. If it gets to you, close the tab. If you are thinking about harming yourself, contact a local crisis line.</li>
+    <li>Do not use its replies to harass anyone or present them as someone’s real words.</li>
+  </ul>
+  <p class="waiver">spite-4b and this site are provided as is, without warranty of any kind. By continuing, you confirm that you are 18 or older, that you take full responsibility for your use of spite-4b and anything you do with its replies, and that its owner and the operators of this site are not responsible or liable for anything it generates.</p>
+  <button class="btn" id="accept">I’m 18+ and I agree</button>
+</dialog>
+
+<aside id="sidebar" aria-label="Chats">
+  <div class="side-head">
+    <span class="brand">spite<b>-4b</b></span>
+    <button class="icon" data-new title="New chat" aria-label="New chat"><i class="fa-regular fa-pen-to-square"></i></button>
+  </div>
+  <ul id="threads"></ul>
+  <div class="side-foot" id="status" data-online="false">
+    <span class="dot"></span><span id="status-text">Connecting</span>
+    <button class="icon" id="terms" title="Disclaimer" aria-label="Disclaimer"><i class="fa-solid fa-circle-info"></i></button>
+    <button class="icon" id="theme" title="Toggle theme" aria-label="Toggle theme"><i class="fa-solid fa-moon"></i></button>
+  </div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<main>
+  <div class="topbar">
+    <button class="icon" id="menu" aria-label="Chats" aria-controls="sidebar" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
+    <span class="brand">spite<b>-4b</b></span>
+    <button class="icon" data-new aria-label="New chat"><i class="fa-regular fa-pen-to-square"></i></button>
+  </div>
+
+  <div id="log" aria-live="polite"><div class="column" id="column"></div></div>
+
+  <div class="dock">
+    <form id="composer">
+      <input id="text" placeholder="Say something" autocomplete="off" maxlength="500" aria-label="Message">
+      <div class="bar">
+        <div class="meter" id="meter" role="meter" aria-label="Messages used" aria-valuemin="0" aria-valuemax="10"></div>
+        <span class="left" id="left"></span>
+        <button id="send" aria-label="Send"><i class="fa-solid fa-arrow-up"></i></button>
+      </div>
+    </form>
+    <div class="full" id="full" hidden>
+      <span>This chat is out of messages.</span>
+      <button class="btn" data-new><i class="fa-regular fa-pen-to-square"></i> New chat</button>
+    </div>
+  </div>
+</main>
+
+<script>
+const LIMIT = 10; // server.js enforces the same limit
+const KEY = 'spite:threads';
+const $ = id => document.getElementById(id);
+const column = $('column'), text = $('text'), sendBtn = $('send'), list = $('threads');
+
+let threads = load();
+let current = { id: null, title: '', msgs: [] };
+let ctrl = null; // AbortController while a reply streams
+
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(threads)); } catch { /* storage full or blocked: chat still works */ }
+}
+const used = t => t.msgs.filter(m => m.role === 'user').length;
+
+/* ---------- theme ---------- */
+function paintTheme() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  $('theme').firstElementChild.className = 'fa-solid fa-' + (dark ? 'sun' : 'moon');
+}
+$('theme').onclick = () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem('spite:theme', t);
+  paintTheme();
+};
+paintTheme();
+
+/* ---------- disclaimer ---------- */
+const dlg = $('disclaimer');
+const TERMS = '2'; // bump when the disclaimer changes so everyone accepts it again
+const accepted = () => localStorage.getItem('spite:accepted') === TERMS;
+dlg.addEventListener('cancel', e => { if (!accepted()) e.preventDefault(); });
+function openTerms() { dlg.showModal(); dlg.focus(); dlg.scrollTop = 0; } // start at the top, not on the button
+if (!accepted()) openTerms();
+$('accept').onclick = () => { localStorage.setItem('spite:accepted', TERMS); dlg.close(); text.focus(); };
+$('terms').onclick = openTerms;
+
+/* ---------- server status ---------- */
+async function poll() {
+  let online = false;
+  try { online = (await (await fetch('/api/status')).json()).online; } catch {}
+  $('status').dataset.online = online;
+  $('status-text').textContent = online ? 'Online' : 'Offline';
+}
+poll();
+setInterval(() => { if (!document.hidden) poll(); }, 30000);
+
+/* ---------- rendering ---------- */
+function bubble(role, content) {
+  const el = document.createElement('div');
+  el.className = 'msg ' + (role === 'user' ? 'user' : 'bot');
+  el.textContent = content;
+  column.append(el);
+  return el;
+}
+function note(msg) {
+  const el = document.createElement('div');
+  el.className = 'note';
+  el.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i>';
+  el.append(msg);
+  column.append(el);
+  scroll();
+}
+function scroll() { $('log').scrollTop = $('log').scrollHeight; }
+
+function renderLog() {
+  column.replaceChildren();
+  for (const m of current.msgs) bubble(m.role, m.content);
+  scroll();
+}
+
+function renderList() {
+  list.replaceChildren(...threads.map(t => {
+    const li = document.createElement('li');
+    if (t.id === current.id) li.setAttribute('aria-current', 'page');
+    const open = document.createElement('button');
+    open.className = 'open';
+    open.innerHTML = '<span></span>';
+    open.firstChild.textContent = t.title;
+    open.onclick = () => select(t.id);
+    const del = document.createElement('button');
+    del.className = 'icon del';
+    del.title = del.ariaLabel = 'Delete chat';
+    del.innerHTML = '<i class="fa-regular fa-trash-can"></i>';
+    del.onclick = () => remove(t.id);
+    li.append(open, del);
+    return li;
+  }));
+}
+
+function renderComposer() {
+  const n = used(current), busy = !!ctrl, full = n >= LIMIT && !busy;
+  const meter = $('meter');
+  if (meter.children.length !== LIMIT) meter.replaceChildren(...Array.from({ length: LIMIT }, () => document.createElement('span')));
+  [...meter.children].forEach((s, i) => s.classList.toggle('used', i < n));
+  meter.setAttribute('aria-valuenow', n);
+  $('left').textContent = `${LIMIT - n} left`;
+  $('composer').hidden = full;
+  $('full').hidden = !full;
+  text.disabled = busy;
+  sendBtn.disabled = !busy && !text.value.trim();
+  sendBtn.ariaLabel = busy ? 'Stop' : 'Send';
+  sendBtn.firstElementChild.className = 'fa-solid fa-' + (busy ? 'stop' : 'arrow-up');
+}
+
+function render() { renderLog(); renderList(); renderComposer(); }
+
+/* ---------- threads ---------- */
+function stop() { if (ctrl) { ctrl.abort(); ctrl = null; } }
+function newChat() {
+  stop();
+  current = { id: null, title: '', msgs: [] };
+  if (document.body.classList.contains('nav')) setNav(false);
+  render();
+  text.focus();
+}
+function select(id) {
+  stop();
+  current = threads.find(t => t.id === id) || current;
+  if (document.body.classList.contains('nav')) setNav(false);
+  render();
+}
+function remove(id) {
+  threads = threads.filter(t => t.id !== id);
+  save();
+  if (current.id === id) newChat(); else renderList();
+}
+function persist(t) {
+  if (!t.id) {
+    t.id = crypto.randomUUID?.() || String(Date.now());
+    t.title = t.msgs[0].content.slice(0, 80);
+    threads.unshift(t);
+  } else {
+    threads = [t, ...threads.filter(x => x.id !== t.id)];
+  }
+  save();
+  renderList();
+}
+
+/* ---------- mobile sidebar ---------- */
+const narrow = matchMedia('(max-width: 760px)');
+function setNav(open) {
+  document.body.classList.toggle('nav', open);
+  $('menu').setAttribute('aria-expanded', open);
+  $('sidebar').inert = narrow.matches && !open; // off-screen sidebar stays out of tab order
+  if (open) $('sidebar').querySelector('button').focus();
+}
+narrow.addEventListener('change', () => setNav(false));
+$('menu').onclick = () => setNav(true);
+$('scrim').onclick = () => setNav(false);
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('nav')) { setNav(false); $('menu').focus(); } });
+setNav(false);
+
+document.querySelectorAll('[data-new]').forEach(b => b.onclick = newChat);
+text.addEventListener('input', renderComposer);
+
+/* ---------- chat ---------- */
+$('composer').onsubmit = async e => {
+  e.preventDefault();
+  if (ctrl) { stop(); return; }
+  const msg = text.value.trim();
+  if (!msg || used(current) >= LIMIT) return;
+
+  const thread = current;
+  thread.msgs.push({ role: 'user', content: msg });
+  const userEl = bubble('user', msg);
+  text.value = '';
+  const reply = bubble('bot', '');
+  reply.classList.add('wait');
+  reply.innerHTML = '<i class="fa-solid fa-circle fa-2xs"></i> <i class="fa-solid fa-circle fa-2xs"></i> <i class="fa-solid fa-circle fa-2xs"></i>';
+  scroll();
+  const mine = ctrl = new AbortController();
+  renderComposer();
+
+  let out = '', error = null;
+  try {
+    const r = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: thread.msgs }),
+      signal: mine.signal,
+    });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'spite-4b is unavailable.');
+    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data: ') || line === 'data: [DONE]') continue;
+        const delta = JSON.parse(line.slice(6)).choices?.[0]?.delta?.content;
+        if (!delta) continue;
+        if (!out) { reply.classList.remove('wait'); reply.classList.add('streaming'); }
+        out += delta;
+        reply.textContent = out;
+        scroll();
+      }
+    }
+  } catch (err) {
+    if (err.name !== 'AbortError') error = err.message;
+  }
+  if (ctrl === mine) ctrl = null;
+  out = out.trim();
+  reply.classList.remove('streaming', 'wait');
+
+  if (out) {
+    thread.msgs.push({ role: 'assistant', content: out });
+    reply.textContent = out;
+    persist(thread);
+  } else {
+    // Nothing came back: undo the turn so it doesn't count against the limit.
+    thread.msgs.pop();
+    userEl.remove(); reply.remove();
+    if (thread === current) {
+      text.value = msg;
+      if (error) note(error === 'Failed to fetch' ? 'Can’t reach the server. Check your connection.' : error);
+    }
+  }
+  renderComposer();
+  if (thread === current) text.focus();
+  if (error) poll();
+};
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+// spite-4b chat: serves index.html and proxies chats to a llama.cpp llama-server.
+// Usage: node server.js (settings come from .env next to this file; real env vars win)
+// Behind a reverse proxy (nginx, Caddy), set TRUST_PROXY=1 so rate limits see real client IPs.
+'use strict';
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const envFile = path.join(__dirname, '.env');
+if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
+
+const LLAMA_URL = (process.env.LLAMA_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
+const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || '0.0.0.0';
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+
+const LIMIT = 10;            // user messages per thread (index.html mirrors this)
+const MAX_CHARS = 500;       // per message
+const RATE = 20;             // chat requests per IP per minute
+const MAX_TOKENS = 96;       // replies are one line; eos is a newline
+const UPSTREAM_TIMEOUT = 60_000;
+
+const page = fs.readFileSync(path.join(__dirname, 'index.html'));
+
+const HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
+    "font-src https://cdnjs.cloudflare.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+};
+
+function send(res, status, body, type = 'application/json') {
+  res.writeHead(status, { ...HEADERS, 'Content-Type': type, 'Cache-Control': 'no-store' });
+  res.end(type === 'application/json' ? JSON.stringify(body) : body);
+}
+
+function clientIp(req) {
+  if (TRUST_PROXY) {
+    const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (xff.length) return xff[xff.length - 1]; // entry added by our own proxy
+  }
+  return req.socket.remoteAddress;
+}
+
+// ponytail: in-memory per-IP limits, fine for one process; move to Redis if you run several.
+const hits = new Map();   // ip -> request timestamps in the last minute
+const active = new Set(); // ips with a generation in flight
+function rateLimited(ip) {
+  const now = Date.now();
+  const recent = (hits.get(ip) || []).filter(t => now - t < 60_000);
+  if (recent.length >= RATE) { hits.set(ip, recent); return true; }
+  recent.push(now);
+  hits.set(ip, recent);
+  return false;
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, ts] of hits) if (ts.every(t => now - t >= 60_000)) hits.delete(ip);
+}, 60_000).unref();
+
+// Returns a clean message list or a string describing what's wrong.
+function validate(body) {
+  const msgs = body && body.messages;
+  if (!Array.isArray(msgs) || msgs.length === 0 || msgs.length % 2 === 0) return 'Bad message list.';
+  if (msgs.length > 2 * LIMIT - 1) return `Threads are limited to ${LIMIT} messages.`;
+  const out = [];
+  for (let i = 0; i < msgs.length; i++) {
+    const m = msgs[i];
+    const role = i % 2 === 0 ? 'user' : 'assistant';
+    if (!m || m.role !== role || typeof m.content !== 'string') return 'Bad message list.';
+    // The model's template is line-based, so flatten newlines.
+    const content = m.content.replace(/\s+/g, ' ').trim();
+    if (!content || content.length > MAX_CHARS) return `Messages must be 1-${MAX_CHARS} characters.`;
+    out.push({ role, content });
+  }
+  return out;
+}
+
+function readJson(req, max = 32_768) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', c => {
+      size += c.length;
+      if (size > max) { reject(new Error('too large')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks))); } catch (e) { reject(e); } });
+    req.on('error', reject);
+  });
+}
+
+async function chat(req, res) {
+  const ip = clientIp(req);
+  if (active.has(ip)) return send(res, 429, { error: 'Wait for the current reply to finish.' });
+  if (rateLimited(ip)) return send(res, 429, { error: 'Slow down. Try again in a minute.' });
+
+  let body;
+  try { body = await readJson(req); } catch { return send(res, 400, { error: 'Bad request.' }); }
+  const messages = validate(body);
+  if (typeof messages === 'string') return send(res, 400, { error: messages });
+
+  active.add(ip);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), UPSTREAM_TIMEOUT);
+  res.on('close', () => ctrl.abort()); // visitor hit stop or left: free the llama.cpp slot
+  try {
+    const up = await fetch(LLAMA_URL + '/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages, stream: true, max_tokens: MAX_TOKENS }),
+      signal: ctrl.signal,
+    });
+    if (!up.ok || !up.body) {
+      return send(res, up.status === 503 ? 503 : 502, { error: up.status === 503 ? 'spite-4b is busy. Try again shortly.' : 'spite-4b is unavailable.' });
+    }
+    res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+    for await (const chunk of up.body) res.write(chunk);
+    res.end();
+  } catch {
+    if (!res.headersSent) send(res, 502, { error: 'spite-4b is unavailable.' });
+    else res.end();
+  } finally {
+    clearTimeout(timer);
+    active.delete(ip);
+  }
+}
+
+// Cached so many visitors polling don't each hit llama-server.
+let status = { online: false, at: 0 };
+async function getStatus() {
+  if (Date.now() - status.at < 5000) return status.online;
+  try {
+    const r = await fetch(LLAMA_URL + '/health', { signal: AbortSignal.timeout(3000) });
+    status = { online: r.ok, at: Date.now() };
+  } catch {
+    status = { online: false, at: Date.now() };
+  }
+  return status.online;
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = req.url.split('?')[0];
+  if ((req.method === 'GET' || req.method === 'HEAD') && url === '/') return send(res, 200, page, 'text/html; charset=utf-8');
+  if (req.method === 'GET' && url === '/api/status') return send(res, 200, { online: await getStatus(), limit: LIMIT });
+  if (req.method === 'POST' && url === '/api/chat') return chat(req, res);
+  send(res, 404, { error: 'Not found.' });
+});
+
+if (require.main === module) {
+  server.listen(PORT, HOST, () => console.log(`spite-panel on http://${HOST}:${PORT} -> ${LLAMA_URL}`));
+}
+module.exports = { validate };
