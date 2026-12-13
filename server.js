@@ -27,6 +27,7 @@ const STATIC = Object.fromEntries([
   ['/chat', 'chat.html', 'text/html; charset=utf-8', 'no-cache'],
   ['/base.css', 'base.css', 'text/css; charset=utf-8', 'no-cache'],
   ['/theme.js', 'theme.js', 'text/javascript; charset=utf-8', 'no-cache'],
+  ['/logo.svg', 'logo.svg', 'image/svg+xml', 'no-cache'],
   ['/fonts/readex-pro-latin.woff2', 'fonts/readex-pro-latin.woff2', 'font/woff2', FOREVER],
   ['/fonts/readex-pro-latin-ext.woff2', 'fonts/readex-pro-latin-ext.woff2', 'font/woff2', FOREVER],
 ].map(([url, file, type, cache]) => [url, { body: fs.readFileSync(path.join(__dirname, file)), type, cache }]));
