@@ -23,26 +23,26 @@ colors:
   online-dark: "#4cc283"
 typography:
   title:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: '"Readex Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
     fontSize: "1.05rem"
     fontWeight: 650
     lineHeight: 1.55
   brand:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: '"Readex Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
     fontSize: "15px"
     fontWeight: 650
     letterSpacing: "-0.01em"
   body:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: '"Readex Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
     fontSize: "15px"
     fontWeight: 400
     lineHeight: 1.55
   label:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: '"Readex Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
     fontSize: "0.85rem"
     fontWeight: 400
   count:
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontFamily: '"Readex Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
     fontSize: "0.8rem"
     fontFeature: "tnum"
 rounded:
@@ -134,11 +134,14 @@ Warm red-tinted neutrals around one hot red accent.
 
 ## Typography
 
-**Body Font:** system-ui (with -apple-system, Segoe UI, Roboto, sans-serif)
+**Body Font:** Readex Pro (variable, weights 160-700, self-hosted from `fonts/`, SIL OFL 1.1), falling back to system-ui, -apple-system, Segoe UI, Roboto, sans-serif
 
-**Character:** The operating system's own sans, so the shell disappears and the bot's lines carry the page.
+**Character:** A rounded, open sans chosen by the user; one face at one size for the whole shell, so the bot's lines carry the page.
 
 ### Hierarchy
+- **Display** (650, clamp(3.5rem, 13vw, 6rem), -0.04em, line-height .95): the landing page wordmark only.
+- **Lead** (400, clamp(1.2rem, 3.2vw, 1.45rem), line-height 1.35): the landing page tagline.
+- **Section** (650, 1rem): landing page section headings.
 - **Title** (650, 1.05rem): the disclaimer heading only.
 - **Brand** (650, 15px, -0.01em): the "spite-4b" wordmark, suffix in Deep Spite.
 - **Body** (400, 15px, 1.55): messages, input, thread titles. Active thread title steps to 550.

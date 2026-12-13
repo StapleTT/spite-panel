@@ -1,7 +1,9 @@
 # spite-panel
 
-Web chat for [spite-4b](../spite-4b). `server.js` serves the page and proxies chats to a llama.cpp
-`llama-server`. It has no dependencies and needs Node 20.12 or newer (for `.env` loading).
+Website for [spite-4b](../spite-4b). `server.js` serves a coming-soon landing page at `/` (`index.html`),
+the chat at `/chat` (`chat.html`, not linked from the landing page), and proxies chats to a llama.cpp
+`llama-server`. Shared styles and the theme toggle live in `base.css` and `theme.js`. Files are read once
+at startup, so restart the server after editing them. It has no dependencies and needs Node 20.12 or newer (for `.env` loading).
 
 ```bash
 node server.js # reads .env next to it
@@ -42,3 +44,5 @@ location / {
     proxy_buffering off;
 }
 ```
+
+The Readex Pro font is self-hosted from `fonts/` (SIL Open Font License, see `fonts/OFL.txt`).

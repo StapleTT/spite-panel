@@ -20,14 +20,23 @@ const RATE = 20;             // chat requests per IP per minute
 const MAX_TOKENS = 96;       // replies are one line; eos is a newline
 const UPSTREAM_TIMEOUT = 60_000;
 
-const page = fs.readFileSync(path.join(__dirname, 'index.html'));
+// Static files, read once at startup (restart to pick up edits). Only these paths are served.
+const FOREVER = 'public, max-age=31536000, immutable';
+const STATIC = Object.fromEntries([
+  ['/', 'index.html', 'text/html; charset=utf-8', 'no-cache'],
+  ['/chat', 'chat.html', 'text/html; charset=utf-8', 'no-cache'],
+  ['/base.css', 'base.css', 'text/css; charset=utf-8', 'no-cache'],
+  ['/theme.js', 'theme.js', 'text/javascript; charset=utf-8', 'no-cache'],
+  ['/fonts/readex-pro-latin.woff2', 'fonts/readex-pro-latin.woff2', 'font/woff2', FOREVER],
+  ['/fonts/readex-pro-latin-ext.woff2', 'fonts/readex-pro-latin-ext.woff2', 'font/woff2', FOREVER],
+].map(([url, file, type, cache]) => [url, { body: fs.readFileSync(path.join(__dirname, file)), type, cache }]));
 
 const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Content-Security-Policy':
     "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
-    "font-src https://cdnjs.cloudflare.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "font-src 'self' https://cdnjs.cloudflare.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 };
 
 function send(res, status, body, type = 'application/json') {
@@ -141,8 +150,12 @@ async function getStatus() {
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = req.url.split('?')[0];
-  if ((req.method === 'GET' || req.method === 'HEAD') && url === '/') return send(res, 200, page, 'text/html; charset=utf-8');
+  const url = req.url.split('?')[0].replace(/(.)\/+$/, '$1'); // /chat/ -> /chat
+  const file = STATIC[url];
+  if (file && (req.method === 'GET' || req.method === 'HEAD')) {
+    res.writeHead(200, { ...HEADERS, 'Content-Type': file.type, 'Cache-Control': file.cache });
+    return res.end(file.body);
+  }
   if (req.method === 'GET' && url === '/api/status') return send(res, 200, { online: await getStatus(), limit: LIMIT });
   if (req.method === 'POST' && url === '/api/chat') return chat(req, res);
   send(res, 404, { error: 'Not found.' });
