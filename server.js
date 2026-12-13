@@ -47,12 +47,17 @@ function send(res, status, body, type = 'application/json') {
   res.end(type === 'application/json' ? JSON.stringify(body) : body);
 }
 
+// A reverse proxy on this machine or the LAN connects from a loopback/private address; only then (or with
+// TRUST_PROXY=1) are its forwarding headers believed. Direct visitors from the internet can't spoof them.
+const PRIVATE = /^(::ffff:)?(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|^::1$|^f[cd][0-9a-f]{2}:/i;
 function clientIp(req) {
-  if (TRUST_PROXY) {
+  const peer = req.socket.remoteAddress || '';
+  if (TRUST_PROXY || PRIVATE.test(peer)) {
     const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
-    if (xff.length) return xff[xff.length - 1]; // entry added by our own proxy
+    if (xff.length) return xff[xff.length - 1]; // the entry our own proxy appended
+    if (req.headers['x-real-ip']) return String(req.headers['x-real-ip']).trim();
   }
-  return req.socket.remoteAddress;
+  return peer;
 }
 
 // ponytail: in-memory per-IP limits, fine for one process; move to Redis if you run several.
@@ -189,4 +194,4 @@ const server = http.createServer(async (req, res) => {
 if (require.main === module) {
   server.listen(PORT, HOST, () => console.log(`spite-panel on http://${HOST}:${PORT} -> ${LLAMA_URL}`));
 }
-module.exports = { validate };
+module.exports = { validate, clientIp };

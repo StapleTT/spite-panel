@@ -22,7 +22,7 @@ PORT=3000
 | `LLAMA_URL`   | `http://127.0.0.1:8080` | Address of the llama-server running the spite-4b GGUF      |
 | `PORT`        | `3000`                  |                                                             |
 | `HOST`        | `0.0.0.0`               |                                                             |
-| `TRUST_PROXY` | unset                   | Set to `1` behind nginx/Caddy so rate limits see client IPs |
+| `TRUST_PROXY` | unset                   | Proxies on this machine or the LAN are trusted automatically; set to `1` for a proxy on another public host |
 
 The GGUF carries its own chat template and sampling defaults, so start llama-server plainly. Use
 `--parallel N` to serve several visitors at once, and don't expose llama-server itself to the internet:

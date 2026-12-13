@@ -24,3 +24,12 @@ assert.strictEqual(classify("i'll find you").threat, true);
 assert.strictEqual(classify('you are done').threat, false); // regex wants "you're done"/"youre done"
 assert.strictEqual(classify("you're done").threat, true);
 console.log('ok classify');
+
+// client IP behind a reverse proxy
+const { clientIp } = require('./server.js');
+const reqFrom = (peer, headers = {}) => ({ socket: { remoteAddress: peer }, headers });
+assert.strictEqual(clientIp(reqFrom('127.0.0.1', { 'x-forwarded-for': '9.9.9.9, 1.2.3.4' })), '1.2.3.4'); // local nginx
+assert.strictEqual(clientIp(reqFrom('::ffff:192.168.1.2', { 'x-real-ip': '1.2.3.4' })), '1.2.3.4');      // LAN proxy, X-Real-IP only
+assert.strictEqual(clientIp(reqFrom('203.0.113.7', { 'x-forwarded-for': '1.2.3.4' })), '203.0.113.7');   // spoof from internet ignored
+assert.strictEqual(clientIp(reqFrom('127.0.0.1')), '127.0.0.1');
+console.log('ok clientIp');
