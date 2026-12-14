@@ -1,7 +1,7 @@
 # spite-panel
 
-Website for [spite-4b](../spite-4b). `server.js` serves a coming-soon landing page at `/` (`index.html`),
-the chat at `/chat` (`chat.html`, not linked from the landing page), and proxies chats to a llama.cpp
+Website for [spite-4b](../spite-4b). `server.js` serves a landing page at `/` (`index.html`),
+the chat at `/chat` (`chat.html`), and proxies chats to a llama.cpp
 `llama-server`. Shared styles and the theme toggle live in `base.css` and `theme.js`. Files are read once
 at startup, so restart the server after editing them. It has no dependencies and needs Node 20.12 or newer (for `.env` loading).
 
@@ -22,6 +22,7 @@ PORT=3000
 | `LLAMA_URL`   | `http://127.0.0.1:8080` | Address of the llama-server running the spite-4b GGUF      |
 | `PORT`        | `3000`                  |                                                             |
 | `HOST`        | `0.0.0.0`               |                                                             |
+| `CHAT_OPEN`   | unset                   | `1` puts a "Chat now" button on the landing page (or "spite-4b is offline" while llama-server is down); unset shows "Coming soon" with no link to `/chat`. `/chat` itself is reachable either way |
 | `TRUST_PROXY` | unset                   | Proxies on this machine or the LAN are trusted automatically; set to `1` for a proxy on another public host |
 
 The GGUF carries its own chat template and sampling defaults, so start llama-server plainly. Use

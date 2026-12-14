@@ -14,6 +14,7 @@ const LLAMA_URL = (process.env.LLAMA_URL || 'http://127.0.0.1:8080').replace(/\/
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+const CHAT_OPEN = process.env.CHAT_OPEN === '1'; // landing page offers the chat instead of "coming soon"
 
 const LIMIT = 10;            // user messages per thread (index.html mirrors this)
 const MAX_CHARS = 500;       // per message
@@ -182,8 +183,17 @@ const server = http.createServer(async (req, res) => {
   const file = STATIC[url];
   if (file && (req.method === 'GET' || req.method === 'HEAD')) {
     if (file.type.startsWith('text/html')) stats.visit(clientIp(req));
+    let body = file.body;
+    if (url === '/' && CHAT_OPEN) {
+      // Render the last known status without waiting on llama-server; the page re-checks /api/status itself.
+      getStatus();
+      body = body.toString()
+        .replace('data-chat="soon"', `data-chat="${status.online ? 'online' : 'offline'}"`)
+        .replace('<title>spite-4b · coming soon</title>', '<title>spite-4b</title>')
+        .replace(' Coming soon."', '"');
+    }
     res.writeHead(200, { ...HEADERS, 'Content-Type': file.type, 'Cache-Control': file.cache });
-    return res.end(file.body);
+    return res.end(body);
   }
   if (req.method === 'GET' && url === '/api/stats') return send(res, 200, stats.summary());
   if (req.method === 'GET' && url === '/api/status') return send(res, 200, { online: await getStatus(), limit: LIMIT });
@@ -193,5 +203,6 @@ const server = http.createServer(async (req, res) => {
 
 if (require.main === module) {
   server.listen(PORT, HOST, () => console.log(`spite-panel on http://${HOST}:${PORT} -> ${LLAMA_URL}`));
+  getStatus(); // so the first landing page render knows whether llama-server is up
 }
 module.exports = { validate, clientIp };

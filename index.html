@@ -40,7 +40,11 @@
   @keyframes glare { 40% { scale: 1.1 .45; } }
   .lead { font-size: clamp(1.2rem, 3.2vw, 1.45rem); line-height: 1.35; margin-top: 1.25rem; max-width: 22ch; }
 
-  .soon { display: flex; align-items: center; gap: .65rem; margin-top: 2rem; font-weight: 550; }
+  .state { display: flex; align-items: center; gap: .65rem; margin-top: 2rem; font-weight: 550; }
+  .offline .dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--muted); }
+  .offline { color: var(--muted); }
+  /* data-chat is set by server.js: soon (CHAT_OPEN unset), online, or offline */
+  body:not([data-chat=soon]) .soon, body:not([data-chat=offline]) .offline, body:not([data-chat=online]) .chat-now { display: none; }
   .pulse { position: relative; width: .6rem; height: .6rem; border-radius: 50%; background: var(--accent); }
   .pulse::after {
     content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--accent);
@@ -48,8 +52,12 @@
   }
   @keyframes ring { from { transform: scale(1); opacity: .55; } to { transform: scale(3.2); opacity: 0; } }
 
-  .btn { margin-top: 2rem; padding: .65rem 1.1rem; display: inline-flex; align-items: center; gap: .55rem; text-decoration: none; }
+  .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+  .btn { padding: .65rem 1.1rem; display: inline-flex; align-items: center; gap: .55rem; text-decoration: none; }
   .btn i { font-size: 1.1em; }
+  /* once the chat is live it takes the accent and GitHub steps back */
+  [data-chat=online] .gh { background: none; color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
+  [data-chat=online] .gh:hover { background: var(--hover); filter: none; }
 
   .about { max-width: 36rem; color: var(--muted); }
   .about h2 { font-size: 1rem; font-weight: 650; color: var(--fg); margin-bottom: .5rem; }
@@ -76,7 +84,7 @@
   }
 </style>
 </head>
-<body>
+<body data-chat="soon">
 <button class="icon" id="theme" title="Toggle theme" aria-label="Toggle theme"><i class="fa-solid fa-moon"></i></button>
 
 <main>
@@ -87,8 +95,12 @@
       <g fill="#1f0b0a"><circle cx="23" cy="31" r="3.5"/><circle cx="41" cy="31" r="3.5"/></g>
     </svg>spite<b>-4b</b></h1>
     <p class="lead">A chatbot that only knows how to insult you.</p>
-    <p class="soon"><span class="pulse" aria-hidden="true"></span> Coming soon</p>
-    <a class="btn" href="https://github.com/staplett/spite-4b"><i class="fa-brands fa-github"></i> View on GitHub</a>
+    <p class="state soon"><span class="pulse" aria-hidden="true"></span> Coming soon</p>
+    <p class="state offline" role="status"><span class="dot" aria-hidden="true"></span> spite-4b is offline</p>
+    <div class="actions">
+      <a class="btn chat-now" href="/chat"><i class="fa-solid fa-comments"></i> Chat now</a>
+      <a class="btn gh" href="https://github.com/staplett/spite-4b"><i class="fa-brands fa-github"></i> View on GitHub</a>
+    </div>
   </div>
 
   <div class="about">
@@ -111,5 +123,20 @@
 <footer>
   A fork of <a href="https://github.com/face-hh/eblan">EBLAN</a> by FaceDev. Training code is MIT licensed.
 </footer>
+<script>
+// With the chat open, keep the button in step with llama-server: hidden while it's offline.
+if (document.body.dataset.chat !== 'soon') {
+  let timer;
+  const check = async () => {
+    clearTimeout(timer);
+    let online = false;
+    try { online = !!(await (await fetch('/api/status')).json()).online; } catch {}
+    document.body.dataset.chat = online ? 'online' : 'offline';
+    timer = setTimeout(check, online ? 30000 : 10000);
+  };
+  check();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+}
+</script>
 </body>
 </html>
