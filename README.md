@@ -10,7 +10,7 @@ node server.js # reads .env next to it
 node test.js   # validation checks
 ```
 
-Settings go in `.env` (real environment variables override it):
+Settings go in `.env` (real environment variables override it). Start from the template with `cp .env.example .env`:
 
 ```ini
 LLAMA_URL=http://10.0.0.5:8080
