@@ -69,6 +69,22 @@ const $ = id => document.getElementById(id);
 const num = n => new Intl.NumberFormat('en', n >= 10000 ? { notation: 'compact', maximumFractionDigits: 1 } : {}).format(n);
 const pct = (a, b) => b ? `${Math.round(100 * a / b)}%` : '0%';
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Count a figure up from what it showed before, so growth between refreshes is visible.
+const showing = {};
+function count(id, to) {
+  const el = $(id), from = showing[id] ?? 0;
+  showing[id] = to;
+  if (from === to || calm.matches) { el.textContent = num(to); return; }
+  const t0 = performance.now(), ms = 800;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / ms);
+    el.textContent = num(Math.round(from + (to - from) * (1 - (1 - k) ** 4)));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 
 async function load() {
   try {
@@ -76,12 +92,12 @@ async function load() {
     if (!r.ok) throw new Error();
     const s = await r.json();
     $('note').className = 'note';
-    $('visitors').textContent = num(s.visitors);
-    $('messages').textContent = num(s.messages);
+    count('visitors', s.visitors);
+    count('messages', s.messages);
     $('replies').textContent = `${plural(s.replies, 'reply', 'replies')} from spite-4b`;
-    $('slurs').textContent = num(s.slurs);
+    count('slurs', s.slurs);
     $('slur-replies').textContent = `in ${plural(s.slurReplies, 'reply', 'replies')} (${pct(s.slurReplies, s.replies)})`;
-    $('threats').textContent = num(s.threatReplies);
+    count('threats', s.threatReplies);
     $('threat-share').textContent = `${pct(s.threatReplies, s.replies)} of replies`;
     const since = new Date(s.since).toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' });
     $('note').textContent = `Counted since ${since}. Slurs and threats are counted by keyword match on the model’s replies, so they are estimates.`;

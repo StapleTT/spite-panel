@@ -24,7 +24,20 @@
     font-size: clamp(3.5rem, 13vw, 6rem); font-weight: 650; letter-spacing: -.04em; line-height: .95;
   }
   h1 b { color: var(--accent-ink); font-weight: inherit; }
-  h1 img { display: block; width: .9em; height: .9em; margin-bottom: .2em; }
+  .logo { display: block; width: .9em; height: .9em; margin-bottom: .2em; overflow: visible; }
+
+  /* The logo arrives and scowls: the bubble pops out from its tail, then the brows slam down
+     and the eyes narrow as they land. Plays once on load. */
+  .logo { transform-origin: 23% 92%; animation: pop .5s var(--ease) both; }
+  .logo .brow, .logo circle { transform-box: fill-box; transform-origin: center; }
+  .logo .brow { animation: .26s cubic-bezier(.5, 0, .75, 0) .42s both; }
+  .logo .l { animation-name: scowl-l; }
+  .logo .r { animation-name: scowl-r; }
+  .logo circle { animation: glare .34s var(--ease) .64s; }
+  @keyframes pop { from { opacity: 0; scale: .55; rotate: -8deg; } }
+  @keyframes scowl-l { from { rotate: -30deg; translate: 0 -4px; } }
+  @keyframes scowl-r { from { rotate: 30deg; translate: 0 -4px; } }
+  @keyframes glare { 40% { scale: 1.1 .45; } }
   .lead { font-size: clamp(1.2rem, 3.2vw, 1.45rem); line-height: 1.35; margin-top: 1.25rem; max-width: 22ch; }
 
   .soon { display: flex; align-items: center; gap: .65rem; margin-top: 2rem; font-weight: 550; }
@@ -56,7 +69,11 @@
   @media (min-width: 900px) {
     main { grid-template-columns: 1fr 1fr; align-items: center; }
   }
-  @media (prefers-reduced-motion: reduce) { .pulse::after { animation: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .pulse::after, .logo .brow, .logo circle { animation: none; }
+    .logo { animation-name: fade; }
+    @keyframes fade { from { opacity: 0; } }
+  }
 </style>
 </head>
 <body>
@@ -64,7 +81,11 @@
 
 <main>
   <div>
-    <h1><img src="/logo.svg" alt="" width="64" height="64">spite<b>-4b</b></h1>
+    <h1><svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <path fill="#e04d46" d="M18 6h28a14 14 0 0 1 14 14v14a14 14 0 0 1-14 14H28l-13 11v-11.6A14 14 0 0 1 4 34V20A14 14 0 0 1 18 6z"/>
+      <g stroke="#1f0b0a" stroke-width="5" stroke-linecap="round"><path class="brow l" d="M17 18l11 6"/><path class="brow r" d="M47 18l-11 6"/></g>
+      <g fill="#1f0b0a"><circle cx="23" cy="31" r="3.5"/><circle cx="41" cy="31" r="3.5"/></g>
+    </svg>spite<b>-4b</b></h1>
     <p class="lead">A chatbot that only knows how to insult you.</p>
     <p class="soon"><span class="pulse" aria-hidden="true"></span> Coming soon</p>
     <a class="btn" href="https://github.com/staplett/spite-4b"><i class="fa-brands fa-github"></i> View on GitHub</a>

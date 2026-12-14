@@ -171,6 +171,17 @@ Flat by default; depth comes from the tonal step between ground, sidebar and rai
 
 Gently rounded throughout: 8px for icon buttons and thread rows, 10px for filled buttons, 14px for containers (composer, dialog, bubbles). The user bubble pinches its bottom-right corner to 4px as a speech tail. Meter ticks are 14x4px with 2px corners. Borders are always 1px hairline.
 
+## Motion
+
+One ease for everything: `--ease: cubic-bezier(.16, 1, .3, 1)`. Motion shows state and arrival, never decoration.
+
+- **Logo scowl (landing focal moment):** the bubble pops from its tail (500ms), the brows slam down into the scowl (260ms ease-in, at 420ms), the eyes narrow as they land. Plays once.
+- **Arrivals (`.in`):** 280ms fade with an 8px rise and .96 scale. Used for new bubbles, new threads, the composer and the "New chat" bar. History re-renders never animate.
+- **Spent tick:** the meter tick a message just used jolts once (550ms), then rests filled.
+- **Overlays:** dialog and backdrop enter in 300–400ms and leave in 150ms; the mobile scrim fades with the sidebar slide (opens 350ms, closes 220ms).
+- **Feedback:** send icon swaps arrow to stop with a quick turn; icons squeeze to .88 on press; the status dot rings once on coming online; analytics figures count up from their last value (800ms).
+- **Theme switch:** the new theme wipes in as a hard-edged circle from the toggle (500ms View Transition clip-path; no crossfade, which turns the page gray midway). Instant under reduced motion.
+
 ## Components
 
 ### Buttons
@@ -199,7 +210,7 @@ Ten 14x4px ticks in the composer bar. Unused ticks are Ink at 16%; spent ticks f
 - **Do** use Deep Spite for small accent text on light grounds.
 - **Do** give every new neutral a dark-mode twin tinted toward red.
 - **Do** use Font Awesome icons; it is a brand commitment.
-- **Do** honor reduced motion by dropping all animation and transitions.
+- **Do** honor reduced motion by dropping movement, scale and loops (`--rise: 0`, `--grow: 1`); keep the short fades and color changes that show state.
 
 ### Don't:
 - **Don't** add shadows beyond the composer lift (The One Lift Rule).

@@ -42,8 +42,9 @@
     border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem;
   }
   .side-foot span:last-of-type { margin-right: auto; }
-  .dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--muted); }
-  [data-online=true] .dot { background: var(--ok); }
+  .dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--muted); transition: background-color .3s; }
+  [data-online=true] .dot { background: var(--ok); animation: online .9s var(--ease); }
+  @keyframes online { from { box-shadow: 0 0 0 0 color-mix(in oklab, var(--ok) 60%, transparent); } to { box-shadow: 0 0 0 .45rem transparent; } }
 
   /* main */
   main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
@@ -54,7 +55,7 @@
 
   .msg { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 85%; }
   .msg.user {
-    align-self: flex-end; background: var(--user); padding: .55rem .9rem; border-radius: 14px 14px 4px 14px;
+    align-self: flex-end; transform-origin: 100% 100%; background: var(--user); padding: .55rem .9rem; border-radius: 14px 14px 4px 14px;
   }
   .msg.bot { align-self: flex-start; padding: .1rem 0; }
   .msg.streaming::after {
@@ -91,6 +92,11 @@
     transition: background-color .5s var(--ease), transform .5s var(--ease);
   }
   .meter span.used { background: var(--accent); transform: scaleY(1.25); }
+  /* the tick a message just spent jolts once */
+  .meter span.spent { animation: spend .55s var(--ease); }
+  @keyframes spend {
+    30% { scale: 1.15 2.4; background: color-mix(in oklab, var(--accent) 70%, var(--fg)); }
+  }
   .left { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   #send {
     width: 2.25rem; height: 2.25rem; border-radius: 10px; background: var(--accent); color: var(--on-accent);
@@ -98,6 +104,10 @@
   }
   #send:hover:not(:disabled) { filter: brightness(1.08); }
   #send:disabled { opacity: .35; cursor: default; }
+  #send .fa-stop { animation: swap .22s var(--ease); }
+  #send .fa-arrow-up { animation: swap-back .22s var(--ease); }
+  @keyframes swap { from { opacity: 0; scale: .4; rotate: -90deg; } }
+  @keyframes swap-back { from { opacity: 0; scale: .4; translate: 0 6px; } }
   .full {
     display: flex; align-items: center; gap: 1rem; padding: .75rem .75rem .75rem 1rem; color: var(--muted);
   }
@@ -111,6 +121,19 @@
     padding: 1.5rem; border: 1px solid var(--line); border-radius: 14px; background: var(--raise); color: var(--fg);
   }
   dialog::backdrop { background: rgb(10 6 6 / .6); backdrop-filter: blur(3px); }
+  /* closing (durations come from the state being entered, so exits run faster) */
+  dialog, dialog::backdrop {
+    opacity: 0; transition: opacity .15s, translate .15s, scale .15s, overlay .15s allow-discrete, display .15s allow-discrete;
+  }
+  dialog { translate: 0 var(--rise); scale: var(--grow); }
+  dialog[open], dialog[open]::backdrop {
+    opacity: 1; translate: 0; scale: 1;
+    transition: opacity .3s var(--ease), translate .4s var(--ease), scale .4s var(--ease), overlay .4s allow-discrete, display .4s allow-discrete;
+  }
+  @starting-style {
+    dialog[open], dialog[open]::backdrop { opacity: 0; }
+    dialog[open] { translate: 0 var(--rise); scale: var(--grow); }
+  }
   dialog h2 { font-size: 1.05rem; font-weight: 650; display: flex; align-items: center; gap: .55rem; margin-bottom: .6rem; }
   dialog h2 i { color: var(--accent); }
   dialog p, dialog ul { margin-bottom: 1rem; }
@@ -124,10 +147,14 @@
   @media (max-width: 760px) {
     aside {
       position: fixed; inset: 0 auto 0 0; z-index: 20; transform: translateX(-100%);
-      transition: transform .35s var(--ease);
+      transition: transform .22s var(--ease); /* closing */
     }
-    body.nav aside { transform: none; }
-    body.nav .scrim { display: block; position: fixed; inset: 0; z-index: 10; background: rgb(10 6 6 / .45); }
+    body.nav aside { transform: none; transition-duration: .35s; }
+    .scrim {
+      display: block; position: fixed; inset: 0; z-index: 10; background: rgb(10 6 6 / .45);
+      opacity: 0; pointer-events: none; transition: opacity .22s var(--ease); /* closing; opens with the sidebar */
+    }
+    body.nav .scrim { opacity: 1; pointer-events: auto; transition-duration: .35s; }
     .topbar { display: flex; }
     .column { padding-top: 1.25rem; }
     .dock { padding-inline: .75rem; }
@@ -135,7 +162,10 @@
   @keyframes blink { 50% { opacity: 0; } }
   @keyframes pulse { 0%, 100% { opacity: .25; } 40% { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) {
-    *, *::after { animation: none !important; transition: none !important; }
+    /* drop movement and loops; fades and color changes stay */
+    .msg.streaming::after, .meter span.spent, #send .fa-stop, #send .fa-arrow-up, [data-online=true] .dot, .msg.wait i { animation: none; }
+    aside { transition: none !important; }
+    .meter span { transition-property: background-color; }
   }
 </style>
 </head>
@@ -178,7 +208,7 @@
   <div id="log" aria-live="polite"><div class="column" id="column"></div></div>
 
   <div class="dock">
-    <form id="composer">
+    <form id="composer" class="in">
       <input id="text" placeholder="Say something" autocomplete="off" maxlength="500" aria-label="Message">
       <div class="bar">
         <div class="meter" id="meter" role="meter" aria-label="Messages used" aria-valuemin="0" aria-valuemax="10"></div>
@@ -186,7 +216,7 @@
         <button id="send" aria-label="Send"><i class="fa-solid fa-arrow-up"></i></button>
       </div>
     </form>
-    <div class="full" id="full" hidden>
+    <div class="full in" id="full" hidden>
       <span>This chat is out of messages.</span>
       <button class="btn" data-new><i class="fa-regular fa-pen-to-square"></i> New chat</button>
     </div>
@@ -235,16 +265,16 @@ poll();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 
 /* ---------- rendering ---------- */
-function bubble(role, content) {
+function bubble(role, content, animate) {
   const el = document.createElement('div');
-  el.className = 'msg ' + (role === 'user' ? 'user' : 'bot');
+  el.className = 'msg ' + (role === 'user' ? 'user' : 'bot') + (animate ? ' in' : '');
   el.textContent = content;
   column.append(el);
   return el;
 }
 function note(msg) {
   const el = document.createElement('div');
-  el.className = 'note';
+  el.className = 'note in';
   el.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i>';
   el.append(msg);
   column.append(el);
@@ -258,9 +288,11 @@ function renderLog() {
   scroll();
 }
 
+let fresh = null; // id of a thread just created, to animate its arrival in the list
 function renderList() {
   list.replaceChildren(...threads.map(t => {
     const li = document.createElement('li');
+    if (t.id === fresh) li.className = 'in';
     if (t.id === current.id) li.setAttribute('aria-current', 'page');
     const open = document.createElement('button');
     open.className = 'open';
@@ -275,13 +307,20 @@ function renderList() {
     li.append(open, del);
     return li;
   }));
+  fresh = null;
 }
 
+let shown = { t: null, n: 0 }; // what the meter last drew, to spot a message being spent
 function renderComposer() {
   const n = used(current), busy = !!ctrl, full = n >= LIMIT && !busy;
   const meter = $('meter');
   if (meter.children.length !== LIMIT) meter.replaceChildren(...Array.from({ length: LIMIT }, () => document.createElement('span')));
   [...meter.children].forEach((s, i) => s.classList.toggle('used', i < n));
+  if (shown.t === current && n === shown.n + 1) {
+    const tick = meter.children[n - 1];
+    tick.classList.remove('spent'); void tick.offsetWidth; tick.classList.add('spent'); // restart the jolt
+  }
+  shown = { t: current, n };
   meter.setAttribute('aria-valuenow', n);
   $('left').textContent = `${LIMIT - n} left`;
   $('composer').hidden = full;
@@ -320,6 +359,7 @@ function persist(t) {
     t.id = crypto.randomUUID?.() || String(Date.now());
     t.title = t.msgs[0].content.slice(0, 80);
     threads.unshift(t);
+    fresh = t.id;
   } else {
     threads = [t, ...threads.filter(x => x.id !== t.id)];
   }
@@ -353,9 +393,9 @@ $('composer').onsubmit = async e => {
 
   const thread = current;
   thread.msgs.push({ role: 'user', content: msg });
-  const userEl = bubble('user', msg);
+  const userEl = bubble('user', msg, true);
   text.value = '';
-  const reply = bubble('bot', '');
+  const reply = bubble('bot', '', true);
   reply.classList.add('wait');
   reply.innerHTML = '<i class="fa-solid fa-circle fa-2xs"></i> <i class="fa-solid fa-circle fa-2xs"></i> <i class="fa-solid fa-circle fa-2xs"></i>';
   scroll();

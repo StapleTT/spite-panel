@@ -11,9 +11,24 @@ addEventListener('DOMContentLoaded', () => {
   };
   btn.onclick = () => {
     const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = t;
+    const html = document.documentElement;
+    const swap = () => {
+      // Change every color at once: no element trails behind on its own color transition.
+      html.classList.add('swapping');
+      html.dataset.theme = t;
+      paint();
+      getComputedStyle(html).color; // apply the new theme before transitions come back
+      html.classList.remove('swapping');
+    };
+    // Reveal the new theme from the button where View Transitions exist; instant otherwise.
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) swap();
+    else {
+      const r = btn.getBoundingClientRect(), root = document.documentElement.style;
+      root.setProperty('--vt-x', r.left + r.width / 2 + 'px');
+      root.setProperty('--vt-y', r.top + r.height / 2 + 'px');
+      document.startViewTransition(swap);
+    }
     localStorage.setItem('spite:theme', t);
-    paint();
   };
   paint();
 });
