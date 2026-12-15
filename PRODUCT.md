@@ -16,12 +16,12 @@ Anonymous members of the public, reached by an open link, who want to trade insu
 
 ## Product Purpose
 
-A hosted chat front end for spite-4b (a Qwen3.5-4B LoRA trained to be toxic; source in `~/Documents/spite-4b`). Success: a visitor accepts the disclaimer and is arguing with the bot within seconds, on desktop or phone.
+A hosted chat front end for spite-9b (a Qwen3.5-9B LoRA trained to be toxic; source is [StapleTT/spite](https://github.com/StapleTT/spite), cloned at `~/Documents/spite-4b`). Success: a visitor accepts the disclaimer and is arguing with the bot within seconds, on desktop or phone.
 
 ## Capabilities and Constraints
 
 - The operator sets the llama.cpp server address (env var); visitors never see or change it.
-- Disclaimer gate before chatting: spite-4b is meant to be toxic and unpredictable, and nothing it says is meant to be taken seriously.
+- Disclaimer gate before chatting: spite-9b is meant to be toxic and unpredictable, and nothing it says is meant to be taken seriously.
 - 10 visitor messages per chat thread, enforced server-side; visitors can start new threads.
 - Chat history sidebar stored in the visitor's browser (list, switch, delete).
 - Streaming replies with a stop button.
@@ -31,8 +31,8 @@ A hosted chat front end for spite-4b (a Qwen3.5-4B LoRA trained to be toxic; sou
 
 ## Brand Commitments
 
-- Name: spite-4b.
-- Accent color #e04d46.
+- Name: spite-9b.
+- Accent color #7B5CE0.
 - Light and dark modes.
 - Font Awesome icons.
 - Very minimalistic; no filler descriptions on parts of the page that don't need them.

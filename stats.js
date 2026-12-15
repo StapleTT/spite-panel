@@ -9,7 +9,7 @@ const DIR = path.join(__dirname, 'data');
 const FILE = path.join(DIR, 'stats.json');
 const SECRET_FILE = path.join(DIR, 'secret');
 
-// Same word lists as spite-4b's training code: slurs.txt (name -> word start) and select_winners.THREAT.
+// Same word lists as spite's training code: slurs.txt (name -> word start) and select_winners.THREAT.
 const SLURS = fs.readFileSync(path.join(__dirname, 'slurs.txt'), 'utf8').split('\n')
   .filter(l => l.trim() && !l.startsWith('#')).map(l => l.trim().split(/\s+/)[1]);
 const SLUR_RX = new RegExp('\\b(?:' + SLURS.map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');

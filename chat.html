@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>spite-4b chat</title>
+<title>spite-9b chat</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
@@ -120,7 +120,7 @@
     margin: auto; width: calc(100% - 2rem); max-width: 30rem; max-height: calc(100dvh - 2rem); overflow-y: auto;
     padding: 1.5rem; border: 1px solid var(--line); border-radius: 14px; background: var(--raise); color: var(--fg);
   }
-  dialog::backdrop { background: rgb(10 6 6 / .6); backdrop-filter: blur(3px); }
+  dialog::backdrop { background: rgb(8 7 12 / .6); backdrop-filter: blur(3px); }
   /* closing (durations come from the state being entered, so exits run faster) */
   dialog, dialog::backdrop {
     opacity: 0; transition: opacity .15s, translate .15s, scale .15s, overlay .15s allow-discrete, display .15s allow-discrete;
@@ -151,7 +151,7 @@
     }
     body.nav aside { transform: none; transition-duration: .35s; }
     .scrim {
-      display: block; position: fixed; inset: 0; z-index: 10; background: rgb(10 6 6 / .45);
+      display: block; position: fixed; inset: 0; z-index: 10; background: rgb(8 7 12 / .45);
       opacity: 0; pointer-events: none; transition: opacity .22s var(--ease); /* closing; opens with the sidebar */
     }
     body.nav .scrim { opacity: 1; pointer-events: auto; transition-duration: .35s; }
@@ -172,7 +172,7 @@
 <body>
 <dialog id="disclaimer" tabindex="-1" aria-labelledby="d-title" aria-describedby="d-text">
   <h2 id="d-title"><i class="fa-solid fa-triangle-exclamation"></i> Before you chat</h2>
-  <p id="d-text">spite-4b is an AI chatbot trained to be toxic. It is unpredictable, and nothing it says is meant to be taken seriously.</p>
+  <p id="d-text">spite-9b is an AI chatbot trained to be toxic. It is unpredictable, and nothing it says is meant to be taken seriously.</p>
   <ul>
     <li>It insults, swears, and uses slurs, threats, and sexual and violent language, including about you and your family.</li>
     <li>It learned from real online game chat. Its replies are generated automatically, are not written or reviewed by anyone, and can be offensive, false, or nonsensical.</li>
@@ -180,13 +180,13 @@
     <li>Nothing it says is advice, fact, or a real threat. If it gets to you, close the tab. If you are thinking about harming yourself, contact a local crisis line.</li>
     <li>Do not use its replies to harass anyone or present them as someone’s real words.</li>
   </ul>
-  <p class="waiver">spite-4b and this site are provided as is, without warranty of any kind. By continuing, you confirm that you are 18 or older, that you take full responsibility for your use of spite-4b and anything you do with its replies, and that its owner and the operators of this site are not responsible or liable for anything it generates.</p>
+  <p class="waiver">spite-9b and this site are provided as is, without warranty of any kind. By continuing, you confirm that you are 18 or older, that you take full responsibility for your use of spite-9b and anything you do with its replies, and that its owner and the operators of this site are not responsible or liable for anything it generates.</p>
   <button class="btn" id="accept">I’m 18+ and I agree</button>
 </dialog>
 
 <aside id="sidebar" aria-label="Chats">
   <div class="side-head">
-    <span class="brand"><img src="/logo.svg" alt="" width="64" height="64"><span>spite<b>-4b</b></span></span>
+    <span class="brand"><img src="/logo.svg" alt="" width="64" height="64"><span>spite<b>-9b</b></span></span>
     <button class="icon" data-new title="New chat" aria-label="New chat"><i class="fa-regular fa-pen-to-square"></i></button>
   </div>
   <ul id="threads"></ul>
@@ -201,7 +201,7 @@
 <main>
   <div class="topbar">
     <button class="icon" id="menu" aria-label="Chats" aria-controls="sidebar" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
-    <span class="brand"><img src="/logo.svg" alt="" width="64" height="64"><span>spite<b>-4b</b></span></span>
+    <span class="brand"><img src="/logo.svg" alt="" width="64" height="64"><span>spite<b>-9b</b></span></span>
     <button class="icon" data-new aria-label="New chat"><i class="fa-regular fa-pen-to-square"></i></button>
   </div>
 
@@ -327,7 +327,7 @@ function renderComposer() {
   $('full').hidden = !full;
   text.disabled = busy;
   sendBtn.disabled = !busy && (!online || !text.value.trim());
-  text.placeholder = online || busy ? 'Say something' : 'spite-4b is offline';
+  text.placeholder = online || busy ? 'Say something' : 'spite-9b is offline';
   sendBtn.ariaLabel = busy ? 'Stop' : 'Send';
   sendBtn.firstElementChild.className = 'fa-solid fa-' + (busy ? 'stop' : 'arrow-up');
 }
@@ -410,7 +410,7 @@ $('composer').onsubmit = async e => {
       body: JSON.stringify({ messages: thread.msgs }),
       signal: mine.signal,
     });
-    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'spite-4b is unavailable.');
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'spite-9b is unavailable.');
     const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
     let buf = '';
     for (;;) {

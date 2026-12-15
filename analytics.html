@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>spite-4b analytics</title>
+<title>spite-9b analytics</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
@@ -34,7 +34,7 @@
 <main>
   <header>
     <img src="/logo.svg" alt="" width="64" height="64">
-    <h1>spite<b>-4b</b> <span>analytics</span></h1>
+    <h1>spite<b>-9b</b> <span>analytics</span></h1>
     <button class="icon" id="theme" title="Toggle theme" aria-label="Toggle theme"><i class="fa-solid fa-moon"></i></button>
   </header>
 
@@ -94,7 +94,7 @@ async function load() {
     $('note').className = 'note';
     count('visitors', s.visitors);
     count('messages', s.messages);
-    $('replies').textContent = `${plural(s.replies, 'reply', 'replies')} from spite-4b`;
+    $('replies').textContent = `${plural(s.replies, 'reply', 'replies')} from spite-9b`;
     count('slurs', s.slurs);
     $('slur-replies').textContent = `in ${plural(s.slurReplies, 'reply', 'replies')} (${pct(s.slurReplies, s.replies)})`;
     count('threats', s.threatReplies);

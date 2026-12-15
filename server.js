@@ -1,4 +1,4 @@
-// spite-4b chat: serves index.html and proxies chats to a llama.cpp llama-server.
+// spite-9b chat: serves index.html and proxies chats to a llama.cpp llama-server.
 // Usage: node server.js (settings come from .env next to this file; real env vars win)
 // Behind a reverse proxy (nginx, Caddy), set TRUST_PROXY=1 so rate limits see real client IPs.
 'use strict';
@@ -132,7 +132,7 @@ async function chat(req, res) {
       signal: ctrl.signal,
     });
     if (!up.ok || !up.body) {
-      return send(res, up.status === 503 ? 503 : 502, { error: up.status === 503 ? 'spite-4b is busy. Try again shortly.' : 'spite-4b is unavailable.' });
+      return send(res, up.status === 503 ? 503 : 502, { error: up.status === 503 ? 'spite-9b is busy. Try again shortly.' : 'spite-9b is unavailable.' });
     }
     res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
     stats.message();
@@ -152,7 +152,7 @@ async function chat(req, res) {
     }
     res.end();
   } catch {
-    if (!res.headersSent) send(res, 502, { error: 'spite-4b is unavailable.' });
+    if (!res.headersSent) send(res, 502, { error: 'spite-9b is unavailable.' });
     else res.end();
   } finally {
     clearTimeout(timer);
@@ -189,7 +189,7 @@ const server = http.createServer(async (req, res) => {
       getStatus();
       body = body.toString()
         .replace('data-chat="soon"', `data-chat="${status.online ? 'online' : 'offline'}"`)
-        .replace('<title>spite-4b · coming soon</title>', '<title>spite-4b</title>')
+        .replace('<title>spite-9b · coming soon</title>', '<title>spite-9b</title>')
         .replace(' Coming soon."', '"');
     }
     res.writeHead(200, { ...HEADERS, 'Content-Type': file.type, 'Cache-Control': file.cache });
